@@ -284,3 +284,87 @@ final class Sandbox {
         #expect(DetailsPosition.side.toggled == .below && DetailsPosition.below.toggled == .side)
     }
 }
+
+/// The shipped `make` spec against a real Makefile tree; needs `make` on PATH.
+@Suite struct MakeSpecTests {
+    final class Project {
+        let box: Sandbox
+        let engine = Engine(specs: SpecRuntime(directories: [GuruResources.customSpecs]), history: HistoryStore(files: []))
+
+        init() throws {
+            box = try Sandbox([:])
+            try box.touch("apps/", "apps/web/")
+            try write("Makefile", """
+            .PHONY: up ci
+            up: ## Start the stack
+            \t@echo up
+            ci:
+            \t@echo ci
+            # Clear caches
+            cache:
+            \t@echo cache
+            split.dry:
+            \t@echo split
+            web.%:
+            \t@$(MAKE) -C apps/web $* --no-print-directory
+            """)
+            try write("apps/web/Makefile", """
+            include targets.mk
+            build: ## Build web
+            \t@echo build
+            """)
+            try write("apps/web/targets.mk", """
+            # @command db.migrate [args]   Run migrations
+            db.migrate:
+            \t@echo migrate
+            """)
+        }
+
+        func write(_ path: String, _ text: String) throws {
+            try (text + "\n").write(to: box.cwd.appendingPathComponent(path), atomically: true, encoding: .utf8)
+        }
+
+        func suggest(_ line: String) -> [Suggestion] {
+            engine.suggest(EngineRequest(buffer: line, cursor: line.count, cwd: box.cwd.path,
+                                         path: ProcessInfo.processInfo.environment["PATH"] ?? ""))
+                .filter { $0.kind == .argument }
+        }
+
+        func names(_ line: String) -> [String] { suggest(line).map(\.name) }
+    }
+
+    @Test func suggestsTargetsAfterTheFirstSkippingTypedOnes() throws {
+        let project = try Project()
+        let names = project.names("make up ci ")
+        #expect(names.contains("cache") && names.contains("split.dry"))
+        #expect(!names.contains("up") && !names.contains("ci"))
+    }
+
+    @Test func descriptionsComeFromComments() throws {
+        let items = try Project().suggest("make ")
+        #expect(items.first { $0.name == "up" }?.description == "Start the stack")
+        #expect(items.first { $0.name == "cache" }?.description == "Clear caches")
+    }
+
+    @Test func proxyRuleBecomesAPrefixRow() throws {
+        let items = try Project().suggest("make ")
+        let row = try #require(items.first { $0.name == "web." })
+        #expect(row.insert == "web.")
+        #expect(row.description == "Targets in apps/web")
+        #expect(!items.contains { $0.name.contains("%") })
+    }
+
+    @Test func proxyPrefixListsTheOtherMakefilesTargets() throws {
+        let project = try Project()
+        #expect(project.names("make up ").contains("web."))
+        let items = project.suggest("make up web.")
+        #expect(Set(items.map(\.name)) == ["web.build", "web.db.migrate"])
+        #expect(items.first { $0.name == "web.build" }?.description == "Build web")
+        #expect(items.first { $0.name == "web.db.migrate" }?.description == "Run migrations")
+        #expect(project.names("make up web.bu").first == "web.build")
+    }
+
+    @Test func directoryOptionListsThatDirectorysTargets() throws {
+        #expect(Set(try Project().names("make -C apps/web ")) == ["build", "db.migrate"])
+    }
+}

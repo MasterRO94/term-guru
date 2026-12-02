@@ -4,6 +4,12 @@ All notable changes to TermGuru are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- `make` suggests targets after the first one too (`make up ci ca` → `cache`), skipping targets already on the line.
+- `make` follows pattern rules that forward to another makefile, like `web.%:` running `$(MAKE) -C apps/web $*`: `web.…` appears as a row, and `make web.` lists `apps/web`'s targets as `web.build`, `web.test`, ….
+- `make -C dir` lists the targets of `dir`'s makefile. Target descriptions also come from included makefiles and `# @command name  description` comments.
+
 ## [0.4.0] - 2026-11-25
 
 ### Added
