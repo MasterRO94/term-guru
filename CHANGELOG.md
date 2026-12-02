@@ -4,6 +4,8 @@ All notable changes to TermGuru are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 ### Added
 
 - `make` suggests targets after the first one too (`make up ci ca` → `cache`), skipping targets already on the line.
@@ -142,7 +144,8 @@ All notable changes to TermGuru are listed here. The format follows [Keep a Chan
 - `tgr` CLI: `doctor`, `rescan`, `alias`, `install`, `uninstall`, `settings`, `status`, `start`, `stop`, `restart`, `logs`, `specs`, `complete`.
 - Settings window (General, Aliases, Diagnostics) and menu bar item.
 
-[Unreleased]: https://github.com/MasterRO94/term-guru/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/MasterRO94/term-guru/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/MasterRO94/term-guru/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/MasterRO94/term-guru/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/MasterRO94/term-guru/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/MasterRO94/term-guru/compare/v0.3.1...v0.3.2
